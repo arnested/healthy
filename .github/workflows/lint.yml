@@ -14,6 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: reviewdog/action-actionlint@v1
+  dockerfile:
+    name: dockerfile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run hadolint
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          trusted-registries: docker.io
   markdownlint:
     name: markdown
     runs-on: ubuntu-24.04
