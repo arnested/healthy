@@ -8,8 +8,6 @@ on:
       - completed
 permissions:
   contents: write
-  security-events: write
-  actions: read
 jobs:
   bump-version:
     # workflow_run fires on every completed run, also a failed one.
