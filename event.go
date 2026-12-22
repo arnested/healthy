@@ -7,9 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/events"
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 )
 
 type Error string
@@ -24,15 +23,12 @@ const (
 )
 
 func listen(containers Containers, since time.Time, timeout time.Duration, failOnUnhealthy bool) (bool, error) {
-	cli, err := client.NewClientWithOpts(
-		client.FromEnv,
-		client.WithAPIVersionNegotiation(),
-	)
+	cli, err := client.New(client.FromEnv)
 	if err != nil {
 		return false, fmt.Errorf("creating Docker client: %w", err)
 	}
 
-	filter := filters.NewArgs()
+	filter := client.Filters{}
 	filter.Add("type", "container")
 	filter.Add("event", "health_status")
 
@@ -43,7 +39,7 @@ func listen(containers Containers, since time.Time, timeout time.Duration, failO
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	msgs, errs := cli.Events(ctx, events.ListOptions{
+	stream := cli.Events(ctx, client.EventsListOptions{
 		Filters: filter,
 		Since:   strconv.FormatInt(since.Unix(), 10),
 	})
@@ -52,15 +48,15 @@ func listen(containers Containers, since time.Time, timeout time.Duration, failO
 
 	for {
 		select {
-		case err := <-errs:
+		case err := <-stream.Err:
 			return false, err
-		case msg := <-msgs:
-			container := Container{
-				Status:  string(msg.Action)[15:],
+		case msg := <-stream.Messages:
+			ctr := Container{
+				Status:  container.HealthStatus(string(msg.Action)[15:]),
 				Changed: time.Unix(msg.Time, msg.TimeNano),
 			}
 
-			containers.Add(msg.Actor.ID, container)
+			containers.Add(msg.Actor.ID, ctr)
 
 			if containers.Healthy() {
 				return true, nil

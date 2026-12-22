@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 )
 
 func main() {
@@ -25,23 +25,20 @@ func main() {
 
 	flag.Parse()
 
-	cli, err := client.NewClientWithOpts(
-		client.FromEnv,
-		client.WithAPIVersionNegotiation(),
-	)
+	cli, err := client.New(client.FromEnv)
 	if err != nil {
 		fail(err)
 	}
 
 	containers := Containers{}
 
-	for _, container := range flag.Args() {
-		ID, container, err := containerInfo(container, cli, since)
+	for _, name := range flag.Args() {
+		ID, ctr, err := containerInfo(name, cli, since)
 		if err != nil {
 			fail(err)
 		}
 
-		containers.Add(ID, *container)
+		containers.Add(ID, *ctr)
 	}
 
 	if containers.Healthy() {
@@ -60,24 +57,25 @@ func main() {
 }
 
 func containerInfo(containerID string, cli *client.Client, since time.Time) (string, *Container, error) {
-	info, err := cli.ContainerInspect(context.Background(), containerID)
+	result, err := cli.ContainerInspect(context.Background(), containerID, client.ContainerInspectOptions{})
 	if err != nil {
 		return "", nil, fmt.Errorf("inspecting container: %w", err)
 	}
 
-	state := types.NoHealthcheck
+	info := result.Container
+	state := container.NoHealthcheck
 
 	if info.State.Health != nil {
 		state = info.State.Health.Status
 	}
 
-	container := &Container{
+	ctr := &Container{
 		Status:  state,
 		Changed: since,
 		Name:    strings.TrimLeft(info.Name, "/"),
 	}
 
-	return info.ID, container, nil
+	return info.ID, ctr, nil
 }
 
 func fail(err error) {
