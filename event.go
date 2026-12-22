@@ -54,6 +54,7 @@ func listen(containers Containers, since time.Time, timeout time.Duration, failO
 			ctr := Container{
 				Status:  container.HealthStatus(string(msg.Action)[15:]),
 				Changed: time.Unix(msg.Time, msg.TimeNano),
+				Name:    containers[msg.Actor.ID].Name,
 			}
 
 			containers.Add(msg.Actor.ID, ctr)
