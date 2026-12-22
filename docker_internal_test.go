@@ -176,6 +176,10 @@ func TestListen(t *testing.T) {
 			if got != test.want || !errors.Is(err, test.wantErr) {
 				t.Errorf("got %t and error %v, want %t and error %v", got, err, test.want, test.wantErr)
 			}
+
+			if name := containers[testID].Name; name != testName {
+				t.Errorf("got container name %q, want %q", name, testName)
+			}
 		})
 	}
 }
