@@ -5,12 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types"
+	"github.com/moby/moby/api/types/container"
 )
 
 type Container struct {
 	Changed time.Time
-	Status  string
+	Status  container.HealthStatus
 	Name    string
 }
 
@@ -39,8 +39,8 @@ func (c *Containers) Add(containerID string, newContainer Container) {
 
 // Healthy if all containers are healthy.
 func (c *Containers) Healthy() bool {
-	for _, container := range *c {
-		if container.Status != types.Healthy && container.Status != types.NoHealthcheck {
+	for _, ctr := range *c {
+		if ctr.Status != container.Healthy && ctr.Status != container.NoHealthcheck {
 			return false
 		}
 	}
@@ -50,8 +50,8 @@ func (c *Containers) Healthy() bool {
 
 // Unhealthy if one of the containers get unhealthy.
 func (c *Containers) Unhealthy() error {
-	for _, container := range *c {
-		if container.Status == types.Unhealthy {
+	for _, ctr := range *c {
+		if ctr.Status == container.Unhealthy {
 			return fmt.Errorf(
 				"%w: %s",
 				errUnhealthy,
@@ -67,9 +67,9 @@ func (c *Containers) Unhealthy() error {
 func (c *Containers) NonHealtyContainers() []string {
 	var nonHealthy []string
 
-	for _, container := range *c {
-		if container.Status != types.Healthy && container.Status != types.NoHealthcheck {
-			nonHealthy = append(nonHealthy, container.Name)
+	for _, ctr := range *c {
+		if ctr.Status != container.Healthy && ctr.Status != container.NoHealthcheck {
+			nonHealthy = append(nonHealthy, ctr.Name)
 		}
 	}
 
@@ -80,9 +80,9 @@ func (c *Containers) NonHealtyContainers() []string {
 func (c *Containers) UnhealtyContainers() []string {
 	var unhealthy []string
 
-	for _, container := range *c {
-		if container.Status == types.Unhealthy {
-			unhealthy = append(unhealthy, container.Name)
+	for _, ctr := range *c {
+		if ctr.Status == container.Unhealthy {
+			unhealthy = append(unhealthy, ctr.Name)
 		}
 	}
 
