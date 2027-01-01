@@ -1,6 +1,6 @@
 module arnested.dk/go/healthy
 
-go 1.27.5
+go 1.28rc1
 
 require (
 	github.com/moby/moby/api v1.57.1
